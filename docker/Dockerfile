@@ -1,5 +1,5 @@
 # auth-service image: make build-image (build context — repo ildizi).
-# 1) web: React SPA build (web/dist), Go binary ichiga embed qilinadi
+# 1) web: React SPA build (api/internal/web/dist), Go binary ichiga embed qilinadi
 # 2) build: rasmiy golang image'da statik binary (CGO o'chiq)
 # 3) runtime: distroless static, nonroot user — faqat binary va runtime fayllar
 
@@ -11,13 +11,12 @@ COPY web/ ./
 RUN npm run build
 
 FROM golang:1.26 AS build
-WORKDIR /src
-COPY go.mod go.sum ./
+WORKDIR /src/api
+COPY api/go.mod api/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY cmd/ cmd/
-COPY internal/ internal/
-COPY web/*.go web/
-COPY --from=web /src/web/dist web/dist
+COPY api/cmd/ cmd/
+COPY api/internal/ internal/
+COPY --from=web /src/api/internal/web/dist internal/web/dist
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/auth-service ./cmd/server
@@ -25,12 +24,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=build /out/auth-service ./auth-service
-COPY migrations/ migrations/
-COPY docs/openapi.json docs/openapi.json
+COPY api/migrations/ api/migrations/
+COPY docs/api/openapi.json docs/api/openapi.json
 COPY config/config.yaml config/config.yaml
-# Swagger UI image'ga kirmaydi (prod da taqiqlangan). JWT kaliti image'ga kirmaydi:
+# JWT kaliti image'ga kirmaydi:
 # JWT_PRIVATE_KEY_PATH bo'yicha volume/secret sifatida ulanadi (standart certs/private.pem).
-ENV SWAGGER_UI_ENABLED=false
 EXPOSE 5000
 USER nonroot:nonroot
 ENTRYPOINT ["/app/auth-service"]

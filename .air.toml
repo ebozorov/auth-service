@@ -1,15 +1,16 @@
-# air: make dev da Go serverni o'zgarishda qayta yig'ib, qayta ishga tushiradi.
-# Kuzatiladi: Go kodi, migrationlar va docs/openapi.json (server ishga tushganda o'qiladi).
+# air: make dev da Go serverni (api/) o'zgarishda qayta yig'ib, qayta ishga tushiradi.
+# Repo ildizidan ishlaydi, yo'llar ham ildizga nisbatan.
+# Kuzatiladi: Go kodi, migrationlar, config/config.yaml va docs/api/openapi.json (server ishga tushganda o'qiladi).
 root = "."
 tmp_dir = "tmp"
 
 [build]
-  cmd = "go build -o ./tmp/auth-service ./cmd/server"
+  cmd = "go build -C api -o ../tmp/auth-service ./cmd/server"
   entrypoint = ["./tmp/auth-service"]
-  include_dir = ["cmd", "internal", "web", "migrations", "docs"]
-  include_ext = ["go", "sql", "json"]
-  # web/src ni Vite o'zi kuzatadi
-  exclude_dir = ["web/src", "web/public", "web/dist", "web/node_modules"]
+  include_dir = ["api/cmd", "api/internal", "api/migrations", "config", "docs"]
+  include_ext = ["go", "sql", "json", "yaml"]
+  # web/ ni Vite o'zi kuzatadi, bu yerda uning build natijasi
+  exclude_dir = ["api/internal/web/dist"]
   exclude_regex = ["_test\\.go$"]
   delay = 300
   # Server SIGINT da joriy so'rovlarni tugatib to'xtaydi

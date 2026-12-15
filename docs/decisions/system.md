@@ -9,13 +9,13 @@ Ishxona xodimlari uchun ichki tizim. Userlar oldindan kiritiladi. O'zi ro'yxatda
 ## 9. Admin va userlarni kiritish (Keycloak kabi)
 
 - Har bir userda bitta rol bo'ladi (`users.role`): `admin` (to'liq ruxsat) yoki `user` (faqat o'qish). Rollar hardcoded, permissionlar bu servisda yo'q: 24-qaror ([database](database.md)).
-- Birinchi admin server ishga tushganda yaratiladi. Bazada birorta ham admin bo'lmasa, `INITIAL_ADMIN_EMAIL` (va `INITIAL_ADMIN_NAME`) dan foydalaniladi. Admin bor bo'lsa, bu o'zgaruvchilar e'tiborga olinmaydi. `APP_ENV=dev` da `INITIAL_ADMIN_EMAIL` standart qiymati `admin@localhost` (server `make` siz ishga tushirilganda ham ishlashi uchun), test va prod da standart qiymat yo'q.
+- Birinchi admin server ishga tushganda yaratiladi. Bazada birorta ham admin bo'lmasa, `INITIAL_ADMIN_EMAIL` (va `INITIAL_ADMIN_NAME`) dan foydalaniladi. Admin bor bo'lsa, bu o'zgaruvchilar e'tiborga olinmaydi. `APP_ENV=dev` da `INITIAL_ADMIN_EMAIL` standart qiymati `admin@localhost` (`config/config.yaml`). Test va prod da bu standart qiymat ishlatilmaydi.
 - Birinchi admin ham boshqalar kabi email orqali magic link bilan kiradi.
 - Keyingi userlarni admin `/users` API orqali qo'shadi, o'zgartiradi, o'chiradi (`enabled = false`) va ularning sessionlarini tugatadi.
 
 ## 10. Limitlar — environment variable orqali
 
-Barcha limitlar env orqali sozlanadi. Sozlanmagan bo'lsa, quyidagi standart qiymatlar olinadi. Jadvaldagi limitlar va muddatlar (`SIGN_IN_REQUEST_TTL` … `REFRESH_TOKEN_TTL`) 25-qaror bilan dinamik sozlamalar fayliga ko'chadi, `SIGN_IN_REDIRECT_URL` va `PUBLIC_URL` env'da qoladi:
+25-qaror bilan yangilangan: jadvaldagi limitlar va muddatlar (`SIGN_IN_REQUEST_TTL` … `REFRESH_TOKEN_TTL`) endi env'dan o'qilmaydi, ular `config/config.yaml` ning `dynamic` bo'limida. `SIGN_IN_REDIRECT_URL` va `PUBLIC_URL` statik sozlama bo'lib qoldi. Koddagi standart qiymatlar:
 
 | O'zgaruvchi | Standart | Ma'nosi |
 |---|---|---|
@@ -38,8 +38,8 @@ Barcha limitlar env orqali sozlanadi. Sozlanmagan bo'lsa, quyidagi standart qiym
 
 ## 13. Email: SMTP orqali, auth-service'ning o'zi yuboradi
 
-- Xatni auth-service'ning o'zi yuboradi, broker yoki alohida mail servis ishlatilmaydi. SMTP sozlamalari env orqali beriladi: `SMTP_HOST`, `SMTP_PORT` (`587`), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`.
-- `SMTP_HOST` bo'sh bo'lsa, xat yuborilmaydi, link logga yoziladi. Bunga faqat `dev` da ruxsat bor: link bir martalik parol, logi esa boshqa joyga yig'ilishi mumkin (26-qaror). `test` va `prod` da `SMTP_HOST` majburiy, testlar Mailpit ishlatadi.
+- Xatni auth-service'ning o'zi yuboradi, broker yoki alohida mail servis ishlatilmaydi. SMTP sozlamalari `config/config.yaml` ning `smtp` bo'limida, env ustun: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`. Standart manzil — lokal Mailpit (`localhost:1025`).
+- Faylda `smtp.host: ""` bo'lsa, xat yuborilmaydi, link logga yoziladi. Bunga faqat `dev` da ruxsat bor: link bir martalik parol, logi esa boshqa joyga yig'ilishi mumkin (26-qaror). `test` va `prod` da `SMTP_HOST` va `SMTP_PORT` majburiy: Mailpit uchun standart qiymatlar u yerda qabul qilinmaydi.
 - Xat fonda yuboriladi, shunda javob vaqtidan email tizimda bor-yo'qligini bilib bo'lmaydi.
 
 ## 14. ID: Sonyflake
@@ -63,29 +63,29 @@ Barcha limitlar env orqali sozlanadi. Sozlanmagan bo'lsa, quyidagi standart qiym
 
 | Rejim | Nima uchun | Sozlama qayerdan |
 |---|---|---|
-| `dev` | lokal ishlab chiqish (`make start`) | `config/.env.local` fayli (`make` yuklaydi): o'zimiz ko'rsatgan servislar (Postgres, SMTP). Dinamik sozlamalar: `config/config.yaml` (25-qaror) |
-| `test` | avtomatik testlar (`make test`) | `config/.env.local` yuklanmaydi, hammasi localhost. Integration testlarga kerakli servislarni testcontainers ko'taradi |
-| `prod` | Kubernetes, tafsilotlari hali aniqlanmagan | container environment. Prod tekshiruvlari himoya sifatida qoladi: Swagger taqiqlangan, `SMTP_HOST` majburiy (u `test` da ham majburiy, 13-qaror) |
+| `dev` | lokal ishlab chiqish (`make start`) | `config/config.yaml` dagi standart qiymatlar: `docker/compose.yaml` dagi servicelar (Postgres, Mailpit) |
+| `test` | avtomatik testlar (`make test`) | hammasi localhost. Integration testlarga kerakli servislarni testcontainers ko'taradi |
+| `prod` | Kubernetes, tafsilotlari hali aniqlanmagan | `config/config.yaml` + container environment (namuna: `.env.example`). Prod tekshiruvlari himoya sifatida qoladi: `SMTP_HOST` va `SMTP_PORT` majburiy (`test` da ham, 13-qaror) |
 
 - `make test` hech qanday env faylga bog'liq emas va dev bazasiga ulanmaydi.
-- Server env fayl o'qimaydi. Repoda faqat `config/.env.local` (lokal dev sozlamalari) saqlanadi, uni `make` yuklaydi. `.env` fayli ishlatilmaydi. Server o'zi o'qiydigan yagona fayl — dinamik sozlamalar fayli (25-qaror).
+- Server env fayl o'qimaydi, lokal ishlash uchun env fayl kerak emas. Repodagi `.env.example` — prod'da beriladigan maxfiy va serverga xos o'zgaruvchilar namunasi, haqiqiy qiymatlar unga yozilmaydi.
 
 ### Unit va integration testlar
 
 Integration testlar alohida Go modulida ajratiladi:
 
 - Unit testlar kod yonida, oddiy `*_test.go` fayllarda. Tashqi servis ishlatmaydi.
-- Integration testlar alohida `test/integration/` papkasida. Ular tizimni tashqaridan, client kabi tekshiradi: HTTP so'rov yuboradi va javobni tekshiradi (sign-in → link → refresh → logout, admin amallari va hokazo).
-- `test/integration/` o'z `go.mod` iga ega (`auth-service/test/integration`, `replace auth-service => ../..`), xuddi `tools/go.mod` kabi. Shunday qilib testcontainers va uning dependencylari serverning `go.mod`/`go.sum` iga kirmaydi, `go mod download` ularni yuklamaydi. Root'dagi `go test ./...` boshqa modulni qamramaydi, shuning uchun build tag kerak emas.
-- Go'da dev/test/prod uchun alohida dependency bo'limi yo'q (npm'dagi `devDependencies` kabi). Binary'ga faqat `cmd/server` import qiladigan paketlar kiradi, `_test.go` importlari hech qachon kirmaydi; ajratish faqat `go.mod` ni toza saqlash uchun. `APP_ENV` (dev/test/prod) esa build'ga emas, runtime sozlamaga ta'sir qiladi: hamma rejimda bitta binary.
+- Integration testlar alohida `api/test/integration/` papkasida. Ular tizimni tashqaridan, client kabi tekshiradi: HTTP so'rov yuboradi va javobni tekshiradi (sign-in → link → refresh → logout, admin amallari va hokazo).
+- `api/test/integration/` o'z `go.mod` iga ega (`auth-service/test/integration`, `replace auth-service => ../..`). Shunday qilib testcontainers va uning dependencylari serverning `go.mod`/`go.sum` iga kirmaydi, `go mod download` ularni yuklamaydi. `api/` dagi `go test ./...` boshqa modulni qamramaydi, shuning uchun build tag kerak emas.
+- Go'da dev/test/prod uchun alohida dependency bo'limi yo'q (npm'dagi `devDependencies` kabi). Binary'ga faqat `api/cmd/server` import qiladigan paketlar kiradi, `_test.go` importlari hech qachon kirmaydi; ajratish faqat `go.mod` ni toza saqlash uchun. `APP_ENV` (dev/test/prod) esa build'ga emas, runtime sozlamaga ta'sir qiladi: hamma rejimda bitta binary.
 - Ikkala modulda server dependencylari bir xil versiyada bo'lishi kerak, aks holda testlar prod'dagidan boshqa kodni sinaydi. Test moduli biror server dependency'sini ko'tarsa (MVS), root'da ham shu versiyaga ko'tariladi.
 - Bitta `TestMain` testcontainers orqali Postgres va Mailpit'ni ko'taradi, barcha integration testlar shulardan foydalanadi. Buning uchun Docker kerak.
-- Integration testlar `Config` ni env orqali emas, struct sifatida o'zi yig'adi: baza va SMTP manzillari faqat konteynerlardan olinadi. `make test` esa `config/.env.local` dagi o'zgaruvchilarni test process'iga bermaydi.
-- Testlar serverni import qila olishi uchun server `main.go` dan `internal/app` ga chiqarilgan: `app.New(cfg)` serverni yig'adi, `Serve(ln)` ishga tushiradi. Testlar uni `127.0.0.1:0` da ko'taradi.
+- Integration testlar `Config` ni env orqali emas, struct sifatida o'zi yig'adi: baza va SMTP manzillari faqat konteynerlardan olinadi.
+- Testlar serverni import qila olishi uchun server `main.go` dan `api/internal/app` ga chiqarilgan: `app.New(cfg)` serverni yig'adi, `Serve(ln)` ishga tushiradi. Testlar uni `127.0.0.1:0` da ko'taradi.
 - Har bir test client'i o'z IP'si bilan keladi (`TRUST_PROXY` yoqilgan, `X-Forwarded-For`), shuning uchun testlar bir-birining IP limitini sarflamaydi. Vaqtni oldinga surish (link yoki session muddati o'tishi) uchungina baza to'g'ridan-to'g'ri o'zgartiriladi.
 
 ```
-test/integration/
+api/test/integration/
 ├── go.mod              alohida modul: testcontainers faqat shu yerda
 ├── main_test.go        TestMain: Postgres, Mailpit konteynerlari va server
 ├── helpers_test.go     client (IP, cookie), login, Mailpit'dan link olish
@@ -98,24 +98,27 @@ test/integration/
 `make test` barcha testlarni cache'siz ishlatadi (Docker kerak):
 
 ```sh
-make test    # go test -count=1 ./...  +  cd test/integration && go test -count=1 ./...
+make test    # cd api && go test -count=1 ./...  +  cd api/test/integration && go test -count=1 ./...
 ```
 
 ## 17. API va web UI bitta binary ichida
 
 auth-service o'z web UI'si bilan birga keladi (Keycloak kabi): login sahifalari va admin konsol bitta binary ichida.
 
-- `web/dist` `embed` orqali binary ichiga kiradi, Node faqat build vaqtida kerak.
+- Kod ikkita papkada: `api/` — Go moduli, `web/` — React. Umumiy narsalar (`docs/`, `docker/`, `config/`, `Makefile`) repo ildizida.
+- Web build `api/internal/web/dist` ga tushadi va `embed` orqali binary ichiga kiradi, Node faqat build vaqtida kerak. Build `web/` ichida emas, chunki `go:embed` Go modulidan tashqaridagi faylni ololmaydi.
 - API yo'llari: 19-qaror ([api](api.md)). Web UI routing'i va steki: 20-qaror ([web](web.md)).
 
 ## 25. Dinamik sozlamalar: fayl va qayta yuklash
+
+Hamma sozlama bitta faylda: `config/config.yaml`. Standart qiymatlar ham shu yerda ko'rinadi, lokal env fayl kerak emas.
 
 Ba'zi sozlamalarni server qayta ishga tushmasdan o'zgartirish kerak, masalan hujum paytida limitni pasaytirish. Buning uchun sozlamalar ikki guruhga bo'linadi.
 
 | Guruh | Qayerda | O'zgarsa |
 |---|---|---|
-| **Statik** | env (10-, 13-, 15-qarorlar) | restart kerak |
-| **Dinamik** | YAML fayl | server faylni qayta o'qiydi, restart kerak emas |
+| **Statik** | `config/config.yaml`, env ustun | restart kerak |
+| **Dinamik** | `config/config.yaml`, `dynamic` bo'limi | server faylni qayta o'qiydi, restart kerak emas |
 
 - **Dinamik sozlamalar** — faqat limitlar va muddatlar:
 
@@ -129,15 +132,18 @@ Ba'zi sozlamalarni server qayta ishga tushmasdan o'zgartirish kerak, masalan huj
 | `access_token_ttl` | `15m` | `ACCESS_TOKEN_TTL` |
 | `refresh_token_ttl` | `720h` | `REFRESH_TOKEN_TTL` |
 
-- **Qolganlari statik:** baza, port, JWT kaliti, SMTP, `APP_ENV`, `PUBLIC_URL`, `SIGN_IN_REDIRECT_URL`, Swagger. Ular ulanishlar va server tuzilishiga ta'sir qiladi, ishlab turgan serverda almashtirish xavfli.
+- **Qolganlari statik:** baza, port, JWT kaliti, SMTP, `APP_ENV`, `PUBLIC_URL`, `SIGN_IN_REDIRECT_URL`, `OPENAPI_FILE`. Ular ulanishlar va server tuzilishiga ta'sir qiladi, ishlab turgan serverda almashtirish xavfli.
 - **Dinamik sozlama faqat faylda.** Env'dagi eski nomlar o'qilmaydi. Aks holda env fayldagi qiymatni bosib, fayl o'zgarishi hech narsa qilmay qolardi. Bitta sozlama — bitta manba.
-- **Fayllar `config/` papkasida:** `config/.env.local` — statik sozlamalar (lokal dev, `make` yuklaydi), `config/config.yaml` — dinamik sozlamalar (server o'zi o'qiydi).
-- **Fayl yo'li:** `CONFIG_FILE` env (standart `config/config.yaml`). Fayl bo'lmasa yoki unda kalit bo'lmasa, standart qiymat olinadi, shuning uchun fayl bo'sh yoki qisman bo'lishi mumkin. Standart qiymatlar `internal/dynamic.go` da (`DefaultDynamic`).
+- **Env ustunligi:** statik qiymat faylda `${VAR:-standart}` ko'rinishida yoziladi. `VAR` berilgan va bo'sh bo'lmasa, o'sha olinadi. Env faqat shunday yozilgan kalitga ta'sir qiladi: faylda oddiy qiymat tursa, o'sha amal qiladi.
+- **Almashtirish YAML o'qilgandan keyin** bajariladi, shuning uchun parolda istalgan belgi bo'lishi mumkin.
+- **Dev standartlari prod'ga o'tmaydi:** `test`/`prod` da `SMTP_HOST` va `SMTP_PORT` berilmasa server ishga tushmaydi, `INITIAL_ADMIN_EMAIL` berilmasa admin yaratilmaydi.
+- **Maxfiy qiymatlar faylga yozilmaydi**, ular faqat env orqali beriladi (`.env.example`).
+- **Fayl yo'li:** `CONFIG_FILE` env (standart `config/config.yaml`). Fayl majburiy. `dynamic` bo'limida kalit bo'lmasa, standart qiymat `api/internal/dynamic.go` dan olinadi (`DefaultDynamic`), majburiy statik qiymat bo'lmasa server ishga tushmaydi.
 - **Qayta yuklash:** server fayl turgan **papkani** kuzatadi (`fsnotify`), faylning o'zini emas: Kubernetes ConfigMap faylni symlink almashtirish orqali yangilaydi. Ketma-ket hodisalar qisqa kutish (debounce) bilan bitta qayta o'qishga birlashadi.
 - **Xato fayl serverni to'xtatmaydi:** yangi fayl o'qiladi va tekshiriladi (musbat son, musbat muddat, noma'lum kalit yo'q — kalit nomidagi xato ko'rinsin). Xato bo'lsa, server eski qiymatlar bilan ishlashda davom etadi va xatoni log'ga yozadi. Ishga tushishda xato fayl esa server ishga tushmaydi.
 - **Kod qiymatni har safar o'qiydi:** sozlamalar `atomic.Pointer` ichida, yangilanish butun struct'ni bir zumda almashtiradi. Kod qiymatni ishga tushishda nusxalab olmaydi, kerak bo'lganda oxirgi qiymatni oladi. O'zgarish log'ga eski → yangi qiymat bilan yoziladi.
 - **O'zgarish faqat yangi narsalarga ta'sir qiladi:** muddat yaratilishda hisoblanadi (`expires_at`, token `exp`). `access_token_ttl` yoki `refresh_token_ttl` o'zgarsa, mavjud token va sessionlar eski muddat bilan qoladi. Limit va oyna o'zgarishi keyingi tekshiruvdan boshlab kuchga kiradi.
-- **Kutubxona:** `fsnotify` va `gopkg.in/yaml.v3`, loader o'zimizniki. `viper`/`koanf` ishlatilmaydi: sozlamalar soni kam va `internal/config.go` allaqachon qo'lda yozilgan.
+- **Kutubxona:** `fsnotify` va `gopkg.in/yaml.v3`, loader o'zimizniki. `viper`/`koanf` ishlatilmaydi: sozlamalar soni kam va `api/internal/config.go` allaqachon qo'lda yozilgan.
 - **Prod:** fayl Kubernetes ConfigMap'dan papka sifatida ulanadi (`subPath` bilan emas, aks holda fayl yangilanmaydi). ConfigMap o'zgargach, kubelet faylni ~1 daqiqa ichida yangilaydi. Har bir pod faylni o'zi qayta o'qiydi, shuning uchun podlar qisqa vaqt turli qiymatda ishlashi mumkin. Bu qabul qilingan.
 
 ## 26. Loglar: `slog`, strukturali, secretlarsiz
@@ -152,7 +158,7 @@ Loglar keyinchalik Loki kabi tizimga yig'iladi va boshqa odamlar ham o'qiydi. Sh
   - **Header va body:** cookie, `Authorization`, refresh token, device secret, request body ichidagi email.
   - **Email manzili.** Xatolarda `user_id` yoziladi. Manzil kerak bo'lsa (birinchi admin), `internal.MaskEmail` bilan: `b***@example.com`.
   - **SQL parametrlari.** GORM sekin yoki xato query'ni parametrsiz yozadi (`ParameterizedQueries`): unda email, IP va token hash'lari bo'ladi.
-- **Istisno — dev'da xat matni.** `SMTP_HOST` bo'sh bo'lsa, xat (link bilan) logga `WARN` bo'lib yoziladi. Config buni faqat `dev` da ruxsat beradi (13-qaror).
+- **Istisno — dev'da xat matni.** `smtp.host` bo'sh bo'lsa, xat (link bilan) logga `WARN` bo'lib yoziladi. Config buni faqat `dev` da ruxsat beradi (13-qaror).
 - **Keyingi qadam:** OpenTelemetry qo'shilganda loglarga `trace_id` va `span_id` qo'shiladi. Shuning uchun so'rov ichidagi loglar context bilan yoziladi (`slog.LogAttrs(c.UserContext(), ...)`).
 
 ## Ochiq savollar

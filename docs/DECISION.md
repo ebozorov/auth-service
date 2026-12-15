@@ -1,6 +1,6 @@
 # Qarorlar
 
-Amaldagi arxitektura qarorlari. Bu fayldan oldingi qarorlar amalda emas. Sxemaning manbasi: `migrations/`, API hujjati: `docs/openapi.json`.
+Amaldagi arxitektura qarorlari. Bu fayldan oldingi qarorlar amalda emas. Sxemaning manbasi: `api/migrations/`, API hujjati: `docs/api/openapi.json`.
 
 Sana: 2026-10-16
 
@@ -51,6 +51,7 @@ Qarorlar kategoriya bo'yicha [`decisions/`](decisions/) papkasida yuritiladi. Bu
 | 24 | Rollar va permissionlar: rol hardcoded, `admin` o'zgartiradi, `user` faqat o'qiydi; permissionlar boshqa servisda | [database](decisions/database.md) |
 | 25 | Dinamik sozlamalar: fayl va qayta yuklash | [system](decisions/system.md) |
 | 26 | Loglar: `slog`, strukturali, secretlarsiz | [system](decisions/system.md) |
+| 27 | API hujjati: faqat `openapi.json`, Swagger UI yo'q | [api](decisions/api.md) |
 
 ## Ochiq savollar
 

@@ -1,6 +1,6 @@
 # Database bo'yicha qarorlar
 
-Jadvallar, ustunlar va view'lar. Sxemaning manbasi: `migrations/`. Barcha qarorlar ro'yxati: [DECISION.md](../DECISION.md).
+Jadvallar, ustunlar va view'lar. Sxemaning manbasi: `api/migrations/`. Barcha qarorlar ro'yxati: [DECISION.md](../DECISION.md).
 
 ## Jadvallar
 
@@ -11,12 +11,16 @@ Jadvallar, ustunlar va view'lar. Sxemaning manbasi: `migrations/`. Barcha qarorl
 | `sessions` | faol sessionlar = qurilmalar |
 | `ended_sessions` | tugagan sessionlar arxivi: session ma'lumoti va qachon, nima uchun, kim tomonidan tugatilgani |
 
-Migratsiyalar har bir jadval (yoki bir-biriga bog'liq jadvallar guruhi) uchun alohida fayl, FK tartibida, `000000` dan boshlab:
+Migratsiyalar [goose](https://github.com/pressly/goose) formatida: har bir jadval uchun bitta fayl, ichida `-- +goose Up` va `-- +goose Down` bo'limlari. Fayllar FK tartibida, `00001` dan boshlab (goose'da 0 — hali hech narsa qo'llanmagan holat):
 
-| Fayl | Jadvallar |
+| Fayl | Jadval |
 |---|---|
-| `000000_users` | `users` |
-| `000001_sessions` | `signin_requests`, `sessions`, `ended_sessions` (16-qaror) |
+| `00001_users.sql` | `users` |
+| `00002_signin_requests.sql` | `signin_requests` (16-qaror) |
+| `00003_sessions.sql` | `sessions` (16-qaror) |
+| `00004_ended_sessions.sql` | `ended_sessions` (16-qaror) |
+
+Server ishga tushganda yangi migratsiyalarni o'zi qo'llaydi, qo'llanganlari `goose_db_version` jadvalida turadi. Bir nechta pod birga ishga tushsa, Postgres advisory lock tufayli migratsiyani bir vaqtda faqat bittasi bajaradi.
 
 **Prod holati:** loyiha hali prod'ga chiqmagan. Shuning uchun sxema o'zgarganda mavjud migratsiya fayllari to'g'ridan-to'g'ri tahrirlanadi, yangi raqamli fayl qo'shilmaydi. Prod'ga chiqqach, bu yerga sana yoziladi. Shundan keyin chiqqan migratsiyalar o'zgartirilmaydi, har bir o'zgarish yangi raqamli faylda bo'ladi.
 
@@ -39,7 +43,7 @@ Ma'lumot jadvaldan jadvalga ko'chib o'tadi. Har bir bosqichda kerakli ma'lumot k
 
 - **Bitta ID:** `signin_requests.id = sessions.id = ended_sessions.id`. ID ilovada yaratiladi (14-qaror, [system](system.md)) va jadvaldan jadvalga o'zgarmasdan ko'chadi. JWT'dagi `sid` ham shu ID. Jadvallar o'rtasida FK yo'q, chunki oldingi qator har doim o'chirilgan bo'ladi.
 - **Session ochilganda** (link ishlatilganda) bitta SQL buyrug'i bajariladi: `signin_requests` dan `DELETE ... RETURNING`, so'ng `sessions` ga `INSERT`. `id` va `device` ko'chadi, `started_ip` va `started_at` linkni ochgan paytdagi IP va vaqt bo'ladi. So'rov o'chirilgani uchun link ikkinchi marta ishlamaydi, alohida `used_at` ustuni kerak emas.
-- **Session tugaganda** ham bitta SQL buyrug'i bajariladi: `sessions` dan `DELETE ... RETURNING`, so'ng `ended_sessions` ga `INSERT`. `ended_sessions` ustunlari `sessions` dagi bilan bir xil nomda (`token_hash` dan tashqari). Ko'chirish SQL'i ustunlarni aniq sanab yozadi (`internal/session/service.go`). `sessions` ga yangi ustun qo'shilsa, u `ended_sessions` ga va shu SQL'ga ham qo'shiladi.
+- **Session tugaganda** ham bitta SQL buyrug'i bajariladi: `sessions` dan `DELETE ... RETURNING`, so'ng `ended_sessions` ga `INSERT`. `ended_sessions` ustunlari `sessions` dagi bilan bir xil nomda (`token_hash` dan tashqari). Ko'chirish SQL'i ustunlarni aniq sanab yozadi (`api/internal/session/service.go`). `sessions` ga yangi ustun qo'shilsa, u `ended_sessions` ga va shu SQL'ga ham qo'shiladi.
 - **Tugash ma'lumotlari** bitta `ended` JSON ustunida saqlanadi:
 
   ```json

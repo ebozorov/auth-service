@@ -1,7 +1,7 @@
 name: Build
 
 # main dagi Test workflow muvaffaqiyatli tugagach ishlaydi: linux amd64 va arm64 uchun
-# build va GitHub Release. Tag internal/app/app.go dagi Version dan olinadi (v0.3.0).
+# build va GitHub Release. Tag api/internal/app/app.go dagi Version dan olinadi (v0.3.0).
 # Bunday release allaqachon bo'lsa (Version oshirilmagan), build faqat artifact sifatida
 # saqlanadi, release yaratilmaydi.
 on:
@@ -32,7 +32,8 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: api/go.mod
+          cache-dependency-path: api/**/go.sum
 
       - uses: actions/setup-node@v5
         with:
@@ -45,12 +46,12 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::$tag release allaqachon bor. Yangi release uchun internal/app/app.go dagi Version ni oshiring."
+            echo "::notice::$tag release allaqachon bor. Yangi release uchun api/internal/app/app.go dagi Version ni oshiring."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # web/dist binary ichiga embed qilinadi, make release avval web build qiladi
+      # web build binary ichiga embed qilinadi, make release avval web build qiladi
       - run: make web-install release
 
       - uses: actions/upload-artifact@v4

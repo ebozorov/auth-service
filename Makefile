@@ -1,15 +1,19 @@
-# Lokal statik sozlamalar config/.env.local dan olinadi va faqat undagi kalitlar eksport qilinadi.
-# Dinamik sozlamalar config/config.yaml da, ularni server o'zi o'qiydi va kuzatadi.
-ENV_FILE := config/.env.local
--include $(ENV_FILE)
-ENV_VARS := $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' $(ENV_FILE) 2>/dev/null)
-ifneq ($(ENV_VARS),)
-export $(ENV_VARS)
-endif
+# Sozlamalar config/config.yaml da, server uni o'zi o'qiydi. Environment'da berilgan o'zgaruvchi ustun:
+# masalan, APP_PORT=8080 make start.
+
+# Go moduli. Server repo ildizidan ishga tushadi: config/, docs/, certs/ yo'llari shunga nisbatan.
+API_DIR  := api
+# Web build natijasi (web/vite.config.ts dagi outDir bilan bir xil)
+WEB_DIST := $(API_DIR)/internal/web/dist
 
 BIN_DIR  := bin
 BIN      := $(BIN_DIR)/auth-service
 PID_FILE := $(BIN_DIR)/auth-service.pid
+
+# make dev uchun. Fayl nomida versiya bor: AIR_VERSION o'zgarsa, yangisi o'rnatiladi
+AIR_VERSION := v1.67.4
+AIR         := $(BIN_DIR)/air-$(AIR_VERSION)
+
 LOG_DIR  := logs
 LOG_FILE := $(LOG_DIR)/auth-service.log
 
@@ -19,8 +23,8 @@ KEYS_DIR    := $(dir $(PRIVATE_KEY))
 COMPOSE_FILE     := docker/compose.yaml
 COMPOSE_APP_FILE := docker/compose.app.yaml
 
-# Versiya bitta joyda: internal/app/app.go dagi Version. Image tegi va release nomi shundan olinadi.
-VERSION   := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*= "\(.*\)"/\1/p' internal/app/app.go)
+# Versiya bitta joyda: api/internal/app/app.go dagi Version. Image tegi va release nomi shundan olinadi.
+VERSION   := $(shell sed -n 's/^[[:space:]]*Version[[:space:]]*= "\(.*\)"/\1/p' api/internal/app/app.go)
 IMAGE     := auth-service
 IMAGE_TAG := $(VERSION)
 
@@ -31,20 +35,15 @@ RELEASE_TARGETS := amd64 arm64
 # Vite dev server manzili (web/vite.config.ts dagi port bilan bir xil)
 WEB_DEV_URL := http://localhost:5173
 
-SWAGGER_UI_VERSION   := 5.33.0
-SWAGGER_UI_INTEGRITY := sha512-wpdK+m6BU5yj6pmUdMskZVTSWYG4DLglAx3sIhylloY37i8O37IrH+YEpqdXNfpaTGxILRBFzUqLF2jKqbfI7A==
-SWAGGER_UI_DIR       := swagger-ui
-SWAGGER_UI_FILES     := index.html index.css swagger-ui.css swagger-ui-bundle.js swagger-ui-standalone-preset.js favicon-16x16.png favicon-32x32.png
-
 RUNNING := [ -f $(PID_FILE) ] && kill -0 $$(cat $(PID_FILE)) 2>/dev/null
 
-.PHONY: build build-image release version compose-up compose-down dev start stop reload status services-up services-down services-status keys swagger-ui web-install web-dev web-build web-types web-test test check
+.PHONY: build build-image release version compose-up compose-down dev start stop reload status services-up services-down services-status keys web-install web-dev web-build web-types web-test test check
 
-# web/dist binary ichiga embed qilinadi, shuning uchun avval web build bo'ladi
+# Web build binary ichiga embed qilinadi, shuning uchun avval web build bo'ladi
 build: web-build
-	go build -o $(BIN) ./cmd/server
+	go build -C $(API_DIR) -o $(CURDIR)/$(BIN) ./cmd/server
 
-# Docker image: docker/Dockerfile, context — repo ildizi. Teglar: versiya (internal/app/app.go) va latest.
+# Docker image: docker/Dockerfile, context — repo ildizi. Teglar: versiya (api/internal/app/app.go) va latest.
 build-image:
 	docker build -f docker/Dockerfile -t $(IMAGE):$(IMAGE_TAG) -t $(IMAGE):latest .
 
@@ -56,10 +55,10 @@ release: web-build
 	@rm -rf $(RELEASE_DIR) && mkdir -p $(RELEASE_DIR)
 	@for t in $(RELEASE_TARGETS); do \
 		name=$(IMAGE)_linux_$$t; dir=$(RELEASE_DIR)/$$name; \
-		mkdir -p $$dir/docs $$dir/config && \
+		mkdir -p $$dir/$(API_DIR) $$dir/docs/api $$dir/config && \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$t \
-			go build -trimpath -ldflags="-s -w" -o $$dir/$(IMAGE) ./cmd/server && \
-		cp -r migrations $$dir/ && cp docs/openapi.json $$dir/docs/ && cp config/config.yaml $$dir/config/ && \
+			go build -C $(API_DIR) -trimpath -ldflags="-s -w" -o $(CURDIR)/$$dir/$(IMAGE) ./cmd/server && \
+		cp -r $(API_DIR)/migrations $$dir/$(API_DIR)/ && cp docs/api/openapi.json $$dir/docs/api/ && cp config/config.yaml $$dir/config/ && \
 		tar -czf $$dir.tar.gz -C $(RELEASE_DIR) $$name && rm -rf $$dir && \
 		echo "$(RELEASE_DIR)/$$name.tar.gz" || exit 1; \
 	done
@@ -72,18 +71,23 @@ keys: $(PRIVATE_KEY)
 
 # Live rejim: Go server air orqali (.air.toml, Go kodi o'zgarsa qayta ishga tushadi) va
 # Vite dev server (HMR). Web $(WEB_DEV_URL) dan ochiladi, emaildagi link ham shu yerga keladi
-# (Vite /api ni Go serverga uzatadi). Ctrl+C ikkalasini to'xtatadi.
-dev: keys web/dist/index.html
+# (Vite /api ni Go serverga uzatadi). air repo ildizidan ishlaydi, server ham shu yerdan ko'tariladi. Ctrl+C ikkalasini to'xtatadi.
+dev: keys $(AIR) $(WEB_DIST)/index.html
 	@if $(RUNNING); then echo "auth-service fonda ishlayapti, avval: make stop"; exit 1; fi
-	@PUBLIC_URL=$(WEB_DEV_URL) go tool -modfile=tools/go.mod air & pid=$$!; \
+	@PUBLIC_URL=$(WEB_DEV_URL) ./$(AIR) -c .air.toml & pid=$$!; \
 	trap 'kill $$pid 2>/dev/null; wait $$pid' EXIT INT TERM; \
 	cd web && npm run dev
 
-# web/dist binary ichiga embed qilinadi, u bo'lmasa go build ishlamaydi
-web/dist/index.html:
+# go install pkg@versiya serverning go.mod iga tegmaydi
+$(AIR):
+	GOBIN=$(CURDIR)/$(BIN_DIR) go install github.com/air-verse/air@$(AIR_VERSION)
+	@mv $(BIN_DIR)/air $@
+
+# Web build binary ichiga embed qilinadi, u bo'lmasa go build ishlamaydi
+$(WEB_DIST)/index.html:
 	$(MAKE) --no-print-directory web-build
 
-# Web (web/): React SPA, build natijasi web/dist ga tushadi va binary ichiga embed qilinadi
+# Web (web/): React SPA, build natijasi $(WEB_DIST) ga tushadi va binary ichiga embed qilinadi
 web-install:
 	cd web && npm ci
 
@@ -94,7 +98,7 @@ web-dev:
 web-build:
 	cd web && npm run build
 
-# docs/openapi.json dan web/src/api/schema.d.ts ni qayta yaratadi
+# docs/api/openapi.json dan web/src/api/schema.d.ts ni qayta yaratadi
 web-types:
 	cd web && npm run gen:api
 
@@ -102,7 +106,7 @@ web-types:
 # mosligi tekshiriladi: farq bo'lsa, make web-types esdan chiqqan.
 web-test:
 	@tmp=$$(mktemp --suffix=.d.ts) && trap 'rm -f $$tmp' EXIT && \
-	cd web && npx openapi-typescript ../docs/openapi.json -o $$tmp >/dev/null 2>&1 && \
+	cd web && npx openapi-typescript ../docs/api/openapi.json -o $$tmp >/dev/null 2>&1 && \
 	if ! cmp -s $$tmp src/api/schema.d.ts; then echo "web/src/api/schema.d.ts eskirgan: make web-types"; exit 1; fi
 	cd web && npm test
 
@@ -110,17 +114,6 @@ $(PRIVATE_KEY):
 	@mkdir -p $(KEYS_DIR)
 	openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $@
 	chmod 600 $@
-
-# swagger-ui-dist ni npm dan yuklaydi. swagger-initializer.js bizniki, u ustidan yozilmaydi.
-swagger-ui:
-	@tmp=$$(mktemp -d) && trap 'rm -rf $$tmp' EXIT && \
-	curl -fsSL -o $$tmp/pkg.tgz https://registry.npmjs.org/swagger-ui-dist/-/swagger-ui-dist-$(SWAGGER_UI_VERSION).tgz && \
-	actual="sha512-$$(openssl dgst -sha512 -binary $$tmp/pkg.tgz | base64 -w0)" && \
-	if [ "$$actual" != "$(SWAGGER_UI_INTEGRITY)" ]; then echo "Integrity xato: $$actual"; exit 1; fi && \
-	tar -xzf $$tmp/pkg.tgz -C $$tmp && \
-	mkdir -p $(SWAGGER_UI_DIR) && \
-	for f in $(SWAGGER_UI_FILES); do cp $$tmp/package/$$f $(SWAGGER_UI_DIR)/; done && \
-	echo "Swagger UI $(SWAGGER_UI_VERSION) yuklandi: $(SWAGGER_UI_DIR)/"
 
 start: build keys
 	@mkdir -p $(LOG_DIR)
@@ -131,7 +124,7 @@ start: build keys
 		sleep 1; \
 		if $(RUNNING); then \
 			echo "auth-service ishga tushdi (PID $$(cat $(PID_FILE))), log: $(LOG_FILE)"; \
-			grep -E "ishlayapti: |web: |api: |swagger ui: " $(LOG_FILE) | sed -E 's/^[0-9/]+ [0-9:]+ /  /'; \
+			grep -E "ishlayapti: |web: |api: " $(LOG_FILE) | sed -E 's/^[0-9/]+ [0-9:]+ /  /'; \
 		else \
 			echo "auth-service ishga tushmadi:"; tail -n 20 $(LOG_FILE); rm -f $(PID_FILE); exit 1; \
 		fi; \
@@ -146,8 +139,8 @@ stop:
 		rm -f $(PID_FILE); echo "auth-service ishlamayapti"; \
 	fi
 
-# Graceful restart: joriy so'rovlar tugaydi, server yangi env bilan ko'tariladi.
-# config/config.yaml o'zgarishi uchun restart kerak emas.
+# Graceful restart: joriy so'rovlar tugaydi, server yangi sozlamalar bilan ko'tariladi.
+# config/config.yaml dagi dynamic bo'limi uchun restart kerak emas.
 reload:
 	@$(MAKE) --no-print-directory stop start
 
@@ -176,13 +169,12 @@ compose-down:
 services-status:
 	docker compose -f $(COMPOSE_FILE) ps
 
-# Testlar config/.env.local ga bog'liq emas: undagi o'zgaruvchilar test process'iga berilmaydi.
 # Barcha testlar cache'siz (-count=1) ishlaydi: avval unit, keyin integration testlar
-# (testcontainers, Docker kerak). Integration testlar alohida modulda (test/integration/go.mod),
+# (testcontainers, Docker kerak). Integration testlar alohida modulda (api/test/integration/go.mod),
 # shuning uchun ./... ularni qamramaydi.
 test:
-	@env $(addprefix -u ,$(ENV_VARS)) go test -count=1 ./...
-	@cd test/integration && env $(addprefix -u ,$(ENV_VARS)) go test -count=1 ./...
+	@cd $(API_DIR) && go test -count=1 ./...
+	@cd $(API_DIR)/test/integration && go test -count=1 ./...
 
 # Deploydan oldingi tekshiruv: web testlari, keyin Go unit va integration testlar.
 check: web-test test

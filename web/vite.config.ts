@@ -14,6 +14,10 @@ export default defineConfig({
   // Kutubxonalar alohida chunk'larda: ilova kodi o'zgarganda brauzer keshidagi vendor
   // fayllar qayta yuklanmaydi. Guruhlar priority bo'yicha tekshiriladi, qolgani — vendor.
   build: {
+    // Go binary ichiga embed qilinadi (api/internal/web/embed.go), embed esa faqat Go moduli
+    // ichidagi fayllarni oladi. Papka web/ dan tashqarida, shuning uchun emptyOutDir aniq yoziladi.
+    outDir: "../api/internal/web/dist",
+    emptyOutDir: true,
     rolldownOptions: {
       output: {
         codeSplitting: {

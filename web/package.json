@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "tsc --noEmit && vitest run",
-    "gen:api": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../docs/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.3",

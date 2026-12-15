@@ -1,6 +1,6 @@
 # Arxitektura
 
-auth-service qanday tuzilgani: kirish oqimi, endpointlar, kod tuzilmasi, JWT va ma'lumotlar bazasi. Nima uchun aynan shunday qilingani: [DECISION.md](DECISION.md). API'ning to'liq tavsifi: [openapi.json](openapi.json).
+auth-service qanday tuzilgani: kirish oqimi, endpointlar, kod tuzilmasi, JWT va ma'lumotlar bazasi. Nima uchun aynan shunday qilingani: [DECISION.md](DECISION.md). API'ning to'liq tavsifi: [openapi.json](api/openapi.json).
 
 ## Kirish oqimi
 
@@ -51,7 +51,7 @@ Session = qurilma. Ro'yxatda har bir qurilmaning nomi, IP va oxirgi faollik vaqt
 
 ### Public
 
-Swagger'da ko'rinmaydi.
+`openapi.json` da yozilmagan.
 
 | Metod | Endpoint | Tavsif |
 |---|---|---|
@@ -59,52 +59,48 @@ Swagger'da ko'rinmaydi.
 | `GET` | `/api/v1/openapi.json` | API hujjati |
 | `GET` | `/.well-known/jwks.json` | JWT tekshirish uchun public key (prefikssiz) |
 | `GET` | `/.well-known/openid-configuration` | Issuer va `jwks_uri` (prefikssiz) |
-| `GET` | `/swagger-ui/` | Swagger UI, faqat `dev` / `test` (prefikssiz) |
 
 ## Tuzilma
 
 Package by feature: har bir endpoint guruhi o'z papkasida.
 
 ```
-cmd/server/main.go     kirish nuqtasi: config yuklaydi, app.New, signal kutadi
-internal/
-├── app/               serverni yig'adi (app.New): baza, migrationlar, route'lar
-├── config.go          statik sozlamalar (env)
-├── dynamic.go         dinamik sozlamalar (config/config.yaml, o'zgarsa qayta o'qiladi)
-├── database.go        ulanish, migrationlar
-├── identity.go        joriy user va session (request ichida)
-├── id.go              ID yaratish
-├── token.go           tasodifiy token va uning hash'i
-├── api.go             API prefiksi (/api/v1)
-├── auth/              /auth: sign-in, magic link, refresh, JWT, IP limit
-├── session/           /sessions: qurilmalar, arxivga ko'chirish
-├── user/              /users: userlar, ularning qurilmalari, rol bo'yicha ruxsat
-├── mailer/            SMTP orqali email
-└── home/              /api/v1/, /api/v1/openapi.json, /.well-known/*, /swagger-ui/
-web/                   web UI (React): build web/dist ga tushadi va binary ichiga embed qilinadi
+api/                       Go moduli (go.mod)
+├── cmd/server/main.go     kirish nuqtasi: config yuklaydi, app.New, signal kutadi
+├── internal/
+│   ├── app/               serverni yig'adi (app.New): baza, migrationlar, route'lar
+│   ├── config.go          statik sozlamalar: tekshirish (env ustun)
+│   ├── configfile.go      config/config.yaml ni o'qish, ${VAR:-standart} ni almashtirish
+│   ├── dynamic.go         dinamik sozlamalar (config.yaml dagi dynamic, o'zgarsa qayta o'qiladi)
+│   ├── database.go        ulanish, migrationlar
+│   ├── identity.go        joriy user va session (request ichida)
+│   ├── id.go              ID yaratish
+│   ├── token.go           tasodifiy token va uning hash'i
+│   ├── api.go             API prefiksi (/api/v1)
+│   ├── auth/              /auth: sign-in, magic link, refresh, JWT, IP limit
+│   ├── session/           /sessions: qurilmalar, arxivga ko'chirish
+│   ├── user/              /users: userlar, ularning qurilmalari, rol bo'yicha ruxsat
+│   ├── mailer/            SMTP orqali email
+│   ├── home/              /api/v1/, /api/v1/openapi.json, /.well-known/*
+│   └── web/               web UI build'ini (dist/) embed qiladi va tarqatadi
+├── migrations/            SQL migrationlar (sxemaning manbasi)
+└── test/integration/      integration testlar, alohida Go moduli (testcontainers)
+web/                       web UI (React): build api/internal/web/dist ga tushadi
 docs/
-├── ARCHITECTURE.md    arxitektura (shu fayl)
-├── DECISION.md        arxitektura qarorlari ro'yxati
-├── decisions/         qarorlar kategoriya bo'yicha (system, flows, api, database, models, web)
-└── openapi.json       API hujjati
-migrations/            SQL migrationlar (sxemaning manbasi)
-test/integration/      integration testlar, alohida Go moduli (testcontainers)
-config/                .env.local (statik, make yuklaydi), config.yaml (dinamik, server o'qiydi)
-docker/                compose.yaml (lokal servicelar)
-swagger-ui/            Swagger UI fayllari
-certs/                 RSA private key (standart joyi)
-bin/                   binary, pid
-logs/                  loglar
+├── ARCHITECTURE.md        arxitektura (shu fayl)
+├── DECISION.md            arxitektura qarorlari ro'yxati
+├── decisions/             qarorlar kategoriya bo'yicha (system, flows, api, database, models, web)
+├── api/                   API tavsifi fayllari: openapi.json
+└── sql/                   qo'lda ishlatiladigan SQL so'rovlar (migrationlar emas)
+config/                    config.yaml: hamma sozlama va standart qiymatlar
+.env.example               prod'da beriladigan maxfiy o'zgaruvchilar namunasi
+docker/                    Dockerfile, compose.yaml (lokal servicelar), compose.app.yaml (to'liq sinov)
+certs/                     RSA private key (standart joyi)
+bin/                       binary, pid
+logs/                      loglar
 ```
 
-## Swagger UI
-
-Fayllar `swagger-ui/` papkasida (`make swagger-ui`), `docs/openapi.json` ni ko'rsatadi.
-
-| `APP_ENV` | `SWAGGER_UI_ENABLED` standart qiymati |
-|---|---|
-| `dev`, `test` | `true` |
-| `prod` | `false` (yoqib bo'lmaydi) |
+Buyruqlar (`make`) repo ildizidan beriladi, server ham shu yerdan ishga tushadi: `config/`, `docs/`, `certs/` yo'llari ildizga nisbatan.
 
 ## JWT
 
@@ -119,7 +115,7 @@ Private key `JWT_PRIVATE_KEY_PATH` da (standart `certs/private.pem`), `make keys
 
 ## Ma'lumotlar bazasi
 
-Sxemaning manbasi: `migrations/`. Migrationlar server ishga tushganda avtomatik qo'llanadi.
+Sxemaning manbasi: `api/migrations/`. Migrationlar server ishga tushganda avtomatik qo'llanadi.
 
 | Jadval | Vazifasi |
 |---|---|
@@ -128,4 +124,4 @@ Sxemaning manbasi: `migrations/`. Migrationlar server ishga tushganda avtomatik 
 | `sessions` | faol sessionlar = qurilmalar (`device JSONB`); tugaganda `ended_sessions` ga ko'chadi |
 | `ended_sessions` | tugagan sessionlar va qanday tugagani (`ended JSONB`) |
 
-Ma'lumot jadvaldan jadvalga bitta ID bilan ko'chadi (DECISION.md, 16-qaror). Ikkala ko'chirish SQL'i `internal/session/service.go` da: `Start` va `archive`.
+Ma'lumot jadvaldan jadvalga bitta ID bilan ko'chadi (DECISION.md, 16-qaror). Ikkala ko'chirish SQL'i `api/internal/session/service.go` da: `Start` va `archive`.

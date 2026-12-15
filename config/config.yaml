@@ -1,21 +1,61 @@
-# Dinamik sozlamalar (docs/decisions/system.md, 25-qaror): server faylni kuzatadi va
-# o'zgarganda restartsiz qayta o'qiydi. Kalit yo'q bo'lsa, standart qiymat olinadi.
-# Xato fayl serverni to'xtatmaydi: eski qiymatlar qoladi, xato log'ga yoziladi.
+# auth-service sozlamalari (docs/decisions/system.md, 25-qaror).
+#
+# ${VAR:-standart}: VAR environment'da berilgan bo'lsa (bo'sh emas), o'sha qiymat ustun, aks holda standart.
+# Standart qiymatlar lokal dev uchun, docker/compose.yaml dagi servicelarga mos.
+# Prod da beriladigan o'zgaruvchilar namunasi: .env.example.
+#
+# `dynamic` dan boshqa hamma bo'lim statik: o'zgarsa restart kerak (make reload).
+
+app:
+  env: ${APP_ENV:-dev}                       # dev | test | prod
+  host: ${APP_HOST:-0.0.0.0}
+  port: ${APP_PORT:-5000}
+  # tashqaridan ko'rinadigan manzil, emaildagi link shu bilan boshlanadi; bo'sh bo'lsa http://localhost:<port>
+  public_url: ${PUBLIC_URL:-}
+  trust_proxy: ${TRUST_PROXY:-false}         # true: client IP'si X-Forwarded-For dan (faqat proxy ortida)
+
+log:
+  format: ${LOG_FORMAT:-}                    # text | json; bo'sh bo'lsa dev da text, test/prod da json
+  level: ${LOG_LEVEL:-info}                  # debug | info | warn | error
+
+database:
+  url: ${DATABASE_URL:-postgres://auth:auth@localhost:5433/auth?sslmode=disable}
+  migrations_dir: ${MIGRATIONS_DIR:-api/migrations}
+
+jwt:
+  private_key_path: ${JWT_PRIVATE_KEY_PATH:-certs/private.pem}   # make keys yaratadi
+  issuer: ${JWT_ISSUER:-http://localhost:5000}
+
+openapi:
+  file: ${OPENAPI_FILE:-docs/api/openapi.json}   # /api/v1/openapi.json shu fayldan beriladi
+
+sign_in:
+  redirect_url: ${SIGN_IN_REDIRECT_URL:-/}   # brauzerda link ochilgandan keyingi manzil
+
+# Bazada admin bo'lmasa, server ishga tushganda yaratiladi.
+# Standart email faqat dev da ishlaydi, test/prod da INITIAL_ADMIN_EMAIL berilmasa admin yaratilmaydi.
+admin:
+  email: ${INITIAL_ADMIN_EMAIL:-admin@localhost}
+  name: ${INITIAL_ADMIN_NAME:-Admin}
+
+# Standart: Mailpit (make services-up), xatlar http://localhost:8025 da. test/prod da SMTP_HOST va SMTP_PORT majburiy.
+# dev da host: "" qilinsa xat yuborilmaydi, link logga yoziladi.
+smtp:
+  host: ${SMTP_HOST:-localhost}
+  port: ${SMTP_PORT:-1025}
+  username: ${SMTP_USERNAME:-}               # bo'sh bo'lsa login qilinmaydi
+  password: ${SMTP_PASSWORD:-}               # faqat environment orqali beriladi
+  from: ${SMTP_FROM:-no-reply@localhost}
+
+# Dinamik: server faylni kuzatadi va restartsiz qayta o'qiydi. Environment'dan olinmaydi, aks holda
+# env qiymati fayldagi o'zgarishni to'sib qo'yardi. Kalit yo'q bo'lsa, qavsdagi standart olinadi.
+# Xato qiymat ishlab turgan serverni to'xtatmaydi: eskisi qoladi, xato logga yoziladi.
 # Muddatlar yangi narsalarga ta'sir qiladi: mavjud token va sessionlar eski muddat bilan qoladi.
-# Bu fayl lokal dev uchun; prod da Kubernetes ConfigMap'dan ulanadi.
-
-# --- sign-in ---
-# magic link amal qilish muddati (standart 10m)
-sign_in_request_ttl: 5m
-# bitta userga sign_in_user_window ichida so'rovlar soni (standart 5, 1h)
-sign_in_user_limit: 3
-sign_in_user_window: 1h
-# bitta IP'dan sign_in_ip_window ichida so'rovlar va noto'g'ri link urinishlari (standart 20, 1h)
-sign_in_ip_limit: 20
-sign_in_ip_window: 1h
-
-# --- jwt ---
-# access token muddati (standart 15m)
-access_token_ttl: 5m
-# session (refresh token) muddati (standart 720h)
-refresh_token_ttl: 24h
+dynamic:
+  sign_in_request_ttl: 5m                    # magic link muddati (10m)
+  sign_in_user_limit: 3                      # bitta userga sign_in_user_window ichida so'rovlar soni (5)
+  sign_in_user_window: 1h                    # (1h)
+  sign_in_ip_limit: 20                       # bitta IP'dan so'rovlar va noto'g'ri link urinishlari (20)
+  sign_in_ip_window: 1h                      # (1h)
+  access_token_ttl: 5m                       # access token muddati (15m)
+  refresh_token_ttl: 24h                     # session (refresh token) muddati (720h)
