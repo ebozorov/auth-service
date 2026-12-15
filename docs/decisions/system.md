@@ -101,12 +101,14 @@ api/test/integration/
 make test    # cd api && go test -count=1 ./...  +  cd api/test/integration && go test -count=1 ./...
 ```
 
-## 17. API va web UI bitta binary ichida
+## 17. API va web UI bitta servisda
 
-auth-service o'z web UI'si bilan birga keladi (Keycloak kabi): login sahifalari va admin konsol bitta binary ichida.
+auth-service o'z web UI'si bilan birga keladi (Keycloak kabi): login sahifalari va admin konsol API bilan bitta server va bitta portda.
 
 - Kod ikkita papkada: `api/` — Go moduli, `web/` — React. Umumiy narsalar (`docs/`, `docker/`, `config/`, `Makefile`) repo ildizida.
-- Web build `api/internal/web/dist` ga tushadi va `embed` orqali binary ichiga kiradi, Node faqat build vaqtida kerak. Build `web/` ichida emas, chunki `go:embed` Go modulidan tashqaridagi faylni ololmaydi.
+- Web build `web/dist` ga tushadi, server uni diskdan beradi (`web.dir`, env `WEB_DIR`). Node faqat build vaqtida kerak. Docker image va release arxiviga `web/dist` binary bilan birga kiradi.
+- Build binary ichiga embed qilinmaydi: server baribir `config.yaml`, migrationlar va `openapi.json` ni diskdan o'qiydi, embed esa Go kodini web build'ga bog'lab qo'yadi (build'siz kompilyatsiya bo'lmaydi).
+- `web/dist` topilmasa, `dev` da server ogohlantirish yozib faqat API bilan ishlaydi (`make dev` da sahifani Vite beradi). `test` va `prod` da ishga tushmaydi: web UI'siz deploy sezilmay qolmasligi kerak.
 - API yo'llari: 19-qaror ([api](api.md)). Web UI routing'i va steki: 20-qaror ([web](web.md)).
 
 ## 25. Dinamik sozlamalar: fayl va qayta yuklash

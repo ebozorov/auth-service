@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
 
-      # web build binary ichiga embed qilinadi, usiz Go kodi kompilyatsiya bo'lmaydi
+      # web build xatosiz yig'ilishini tekshiradi (Go testlariga u kerak emas)
       - run: make web-install web-build
 
       # web testlari, Go unit va integration testlar (testcontainers postgres/mailpit'ni o'zi ko'taradi)

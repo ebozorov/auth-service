@@ -37,6 +37,9 @@ type configFile struct {
 	OpenAPI struct {
 		File string `yaml:"file"`
 	} `yaml:"openapi"`
+	Web struct {
+		Dir string `yaml:"dir"`
+	} `yaml:"web"`
 	SignIn struct {
 		RedirectURL string `yaml:"redirect_url"`
 	} `yaml:"sign_in"`

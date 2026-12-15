@@ -1,8 +1,12 @@
 package web
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/fstest"
 
@@ -114,14 +118,27 @@ func TestMissingAsset(t *testing.T) {
 }
 
 func TestMissingIndex(t *testing.T) {
-	if err := registerRoutes(fiber.New(), fstest.MapFS{}); err == nil {
-		t.Fatal("want error without index.html")
+	if err := RegisterRoutes(fiber.New(), t.TempDir()); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("got %v, want fs.ErrNotExist", err)
 	}
 }
 
-// The embedded build must contain index.html, or the server would not start.
-func TestEmbeddedBuild(t *testing.T) {
-	if err := RegisterRoutes(fiber.New()); err != nil {
-		t.Fatal(err)
+// The build is read from disk, and a new build is served without a restart.
+func TestServesDir(t *testing.T) {
+	dir := t.TempDir()
+	index := filepath.Join(dir, "index.html")
+	app := fiber.New()
+	for i, content := range []string{"old build", "new build"} {
+		if err := os.WriteFile(index, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			if err := RegisterRoutes(app, dir); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if status, body, _, _ := get(t, app, "/users"); status != 200 || body != content {
+			t.Errorf("got %d %q, want %q", status, body, content)
+		}
 	}
 }

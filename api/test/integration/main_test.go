@@ -110,6 +110,20 @@ func run(m *testing.M) (int, error) {
 		return 0, err
 	}
 
+	// A small stand-in for web/dist, so these tests do not need Node.
+	webDir := filepath.Join(dir, "web")
+	if err := os.MkdirAll(filepath.Join(webDir, "assets"), 0o755); err != nil {
+		return 0, err
+	}
+	for name, content := range map[string]string{
+		"index.html":          `<!doctype html><script src="/assets/index-abc.js"></script><div id="root"></div>`,
+		"assets/index-abc.js": "console.log(1)",
+	} {
+		if err := os.WriteFile(filepath.Join(webDir, name), []byte(content), 0o644); err != nil {
+			return 0, err
+		}
+	}
+
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, err
@@ -127,6 +141,7 @@ func run(m *testing.M) (int, error) {
 		JWTPrivateKey:     keyPath,
 		JWTIssuer:         baseURL,
 		OpenAPIFile:       "../../../docs/api/openapi.json",
+		WebDir:            webDir,
 		SignInRedirectURL: "/",
 		InitialAdminEmail: adminEmail,
 		InitialAdminName:  "Admin",

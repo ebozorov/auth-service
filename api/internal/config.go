@@ -41,6 +41,9 @@ type Config struct {
 	// openapi
 	OpenAPIFile string
 
+	// web
+	WebDir string
+
 	// sign-in
 	SignInRedirectURL string
 
@@ -97,6 +100,8 @@ func LoadConfig() (*Config, error) {
 
 		OpenAPIFile: f.OpenAPI.File,
 
+		WebDir: f.Web.Dir,
+
 		SignInRedirectURL: f.SignIn.RedirectURL,
 
 		InitialAdminEmail: f.Admin.Email,
@@ -116,6 +121,7 @@ func LoadConfig() (*Config, error) {
 		{"jwt.private_key_path (JWT_PRIVATE_KEY_PATH)", cfg.JWTPrivateKey},
 		{"jwt.issuer (JWT_ISSUER)", cfg.JWTIssuer},
 		{"openapi.file (OPENAPI_FILE)", cfg.OpenAPIFile},
+		{"web.dir (WEB_DIR)", cfg.WebDir},
 		{"sign_in.redirect_url (SIGN_IN_REDIRECT_URL)", cfg.SignInRedirectURL},
 		{"smtp.from (SMTP_FROM)", cfg.SMTPFrom},
 	} {

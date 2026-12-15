@@ -40,7 +40,7 @@ func main() {
 		"version", app.Version,
 		"env", cfg.Env,
 		"url", base,
-		// make dev: PUBLIC_URL is the Vite dev server, the embedded web build on base is stale there.
+		// make dev: PUBLIC_URL is the Vite dev server, the web build on base is stale or missing there.
 		"web", cfg.PublicURL+"/",
 		"api", base+internal.APIPrefix+"/",
 	)

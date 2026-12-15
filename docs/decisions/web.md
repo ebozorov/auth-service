@@ -13,4 +13,4 @@ Web UI: sahifalar, routing va stek. Barcha qarorlar ro'yxati: [DECISION.md](../D
 ## 20. Web UI routing va stek
 
 - `/api/v1` dan tashqari GET yo'llarga web UI javob beradi (19-qaror, [api](api.md)). Fayl bo'lmagan yo'lga `index.html` qaytadi, routing'ni React bajaradi.
-- Web: React, Vite, Tailwind va shadcn/ui. Build binary ichiga embed qilinadi (17-qaror, [system](system.md)).
+- Web: React, Vite, Tailwind va shadcn/ui. Build `web/dist` da, server uni diskdan beradi (17-qaror, [system](system.md)).

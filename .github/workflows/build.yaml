@@ -51,7 +51,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # web build binary ichiga embed qilinadi, make release avval web build qiladi
+      # make release avval web build qiladi, web/dist arxivga kiradi
       - run: make web-install release
 
       - uses: actions/upload-artifact@v4

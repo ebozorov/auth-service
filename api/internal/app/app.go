@@ -5,6 +5,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"strconv"
@@ -122,8 +123,13 @@ func New(cfg *internal.Config) (*Server, error) {
 	session.RegisterRoutes(api, session.NewHandler(sessions), authHandler.RequireAuth)
 	user.RegisterRoutes(api, user.NewHandler(users, sessions), authHandler.RequireAuth)
 	// Last: the web UI answers every path not taken above.
-	if err := web.RegisterRoutes(app); err != nil {
-		return nil, fmt.Errorf("web: %w", err)
+	if err := web.RegisterRoutes(app, cfg.WebDir); err != nil {
+		// make dev opens the UI from Vite, so the build is optional there. Elsewhere a missing
+		// build is a broken deploy.
+		if cfg.Env != internal.EnvDev || !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		slog.Warn("web UI build yo'q, faqat API ishlaydi", "dir", cfg.WebDir, "error", err)
 	}
 
 	return &Server{cfg: cfg, app: app, sessions: sessions, authHandler: authHandler}, nil

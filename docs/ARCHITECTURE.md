@@ -82,10 +82,10 @@ api/                       Go moduli (go.mod)
 │   ├── user/              /users: userlar, ularning qurilmalari, rol bo'yicha ruxsat
 │   ├── mailer/            SMTP orqali email
 │   ├── home/              /api/v1/, /api/v1/openapi.json, /.well-known/*
-│   └── web/               web UI build'ini (dist/) embed qiladi va tarqatadi
+│   └── web/               web UI build'ini (web/dist) diskdan tarqatadi
 ├── migrations/            SQL migrationlar (sxemaning manbasi)
 └── test/integration/      integration testlar, alohida Go moduli (testcontainers)
-web/                       web UI (React): build api/internal/web/dist ga tushadi
+web/                       web UI (React): build web/dist ga tushadi
 docs/
 ├── ARCHITECTURE.md        arxitektura (shu fayl)
 ├── DECISION.md            arxitektura qarorlari ro'yxati

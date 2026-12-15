@@ -1,8 +1,11 @@
+// Package web serves the built admin UI from disk. The source is in web/ at the repo root;
+// `make web-build` puts the build into web/dist (docs/DECISION.md #17).
 package web
 
 import (
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"strings"
 
@@ -11,16 +14,17 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// RegisterRoutes serves the UI at the root. Register it last: it answers every GET path
-// not taken by other routes. Paths that are not files get index.html, so the React router
-// handles them (e.g. /users opened directly).
-func RegisterRoutes(router fiber.Router) error {
-	return registerRoutes(router, FS())
+// RegisterRoutes serves the UI build in dir at the root. Register it last: it answers every
+// GET path not taken by other routes. Without dir/index.html it returns an error wrapping
+// fs.ErrNotExist and mounts nothing.
+func RegisterRoutes(router fiber.Router, dir string) error {
+	return registerRoutes(router, os.DirFS(dir))
 }
 
+// registerRoutes serves files. Paths that are not files get index.html, so the React router
+// handles them (e.g. /users opened directly).
 func registerRoutes(router fiber.Router, files fs.FS) error {
-	index, err := fs.ReadFile(files, "index.html")
-	if err != nil {
+	if _, err := fs.Stat(files, "index.html"); err != nil {
 		return fmt.Errorf("web: %w (run `make web-build`)", err)
 	}
 
@@ -47,6 +51,11 @@ func registerRoutes(router fiber.Router, files fs.FS) error {
 			return fiber.ErrNotFound
 		}
 
+		// Read each time: after a new build the old index.html would link to deleted assets.
+		index, err := fs.ReadFile(files, "index.html")
+		if err != nil {
+			return fmt.Errorf("web: %w", err)
+		}
 		c.Set(fiber.HeaderCacheControl, "no-cache")
 		c.Type("html")
 		return c.Send(index)

@@ -9,8 +9,6 @@ tmp_dir = "tmp"
   entrypoint = ["./tmp/auth-service"]
   include_dir = ["api/cmd", "api/internal", "api/migrations", "config", "docs"]
   include_ext = ["go", "sql", "json", "yaml"]
-  # web/ ni Vite o'zi kuzatadi, bu yerda uning build natijasi
-  exclude_dir = ["api/internal/web/dist"]
   exclude_regex = ["_test\\.go$"]
   delay = 300
   # Server SIGINT da joriy so'rovlarni tugatib to'xtaydi

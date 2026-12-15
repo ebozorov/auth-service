@@ -3,8 +3,6 @@
 
 # Go moduli. Server repo ildizidan ishga tushadi: config/, docs/, certs/ yo'llari shunga nisbatan.
 API_DIR  := api
-# Web build natijasi (web/vite.config.ts dagi outDir bilan bir xil)
-WEB_DIST := $(API_DIR)/internal/web/dist
 
 BIN_DIR  := bin
 BIN      := $(BIN_DIR)/auth-service
@@ -39,7 +37,7 @@ RUNNING := [ -f $(PID_FILE) ] && kill -0 $$(cat $(PID_FILE)) 2>/dev/null
 
 .PHONY: build build-image release version compose-up compose-down dev start stop reload status services-up services-down services-status keys web-install web-dev web-build web-types web-test test check
 
-# Web build binary ichiga embed qilinadi, shuning uchun avval web build bo'ladi
+# bin/auth-service va web/dist: server web UI'ni diskdan beradi (config.yaml dagi web.dir)
 build: web-build
 	go build -C $(API_DIR) -o $(CURDIR)/$(BIN) ./cmd/server
 
@@ -55,10 +53,10 @@ release: web-build
 	@rm -rf $(RELEASE_DIR) && mkdir -p $(RELEASE_DIR)
 	@for t in $(RELEASE_TARGETS); do \
 		name=$(IMAGE)_linux_$$t; dir=$(RELEASE_DIR)/$$name; \
-		mkdir -p $$dir/$(API_DIR) $$dir/docs/api $$dir/config && \
+		mkdir -p $$dir/$(API_DIR) $$dir/docs/api $$dir/config $$dir/web && \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$t \
 			go build -C $(API_DIR) -trimpath -ldflags="-s -w" -o $(CURDIR)/$$dir/$(IMAGE) ./cmd/server && \
-		cp -r $(API_DIR)/migrations $$dir/$(API_DIR)/ && cp docs/api/openapi.json $$dir/docs/api/ && cp config/config.yaml $$dir/config/ && \
+		cp -r $(API_DIR)/migrations $$dir/$(API_DIR)/ && cp docs/api/openapi.json $$dir/docs/api/ && cp config/config.yaml $$dir/config/ && cp -r web/dist $$dir/web/ && \
 		tar -czf $$dir.tar.gz -C $(RELEASE_DIR) $$name && rm -rf $$dir && \
 		echo "$(RELEASE_DIR)/$$name.tar.gz" || exit 1; \
 	done
@@ -72,7 +70,7 @@ keys: $(PRIVATE_KEY)
 # Live rejim: Go server air orqali (.air.toml, Go kodi o'zgarsa qayta ishga tushadi) va
 # Vite dev server (HMR). Web $(WEB_DEV_URL) dan ochiladi, emaildagi link ham shu yerga keladi
 # (Vite /api ni Go serverga uzatadi). air repo ildizidan ishlaydi, server ham shu yerdan ko'tariladi. Ctrl+C ikkalasini to'xtatadi.
-dev: keys $(AIR) $(WEB_DIST)/index.html
+dev: keys $(AIR)
 	@if $(RUNNING); then echo "auth-service fonda ishlayapti, avval: make stop"; exit 1; fi
 	@PUBLIC_URL=$(WEB_DEV_URL) ./$(AIR) -c .air.toml & pid=$$!; \
 	trap 'kill $$pid 2>/dev/null; wait $$pid' EXIT INT TERM; \
@@ -83,11 +81,7 @@ $(AIR):
 	GOBIN=$(CURDIR)/$(BIN_DIR) go install github.com/air-verse/air@$(AIR_VERSION)
 	@mv $(BIN_DIR)/air $@
 
-# Web build binary ichiga embed qilinadi, u bo'lmasa go build ishlamaydi
-$(WEB_DIST)/index.html:
-	$(MAKE) --no-print-directory web-build
-
-# Web (web/): React SPA, build natijasi $(WEB_DIST) ga tushadi va binary ichiga embed qilinadi
+# Web (web/): React SPA, build natijasi web/dist ga tushadi
 web-install:
 	cd web && npm ci
 

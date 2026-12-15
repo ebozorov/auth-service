@@ -9,6 +9,6 @@
 !config/config.yaml
 !web/
 web/node_modules/
-api/internal/web/dist/
+web/dist/
 web/tsconfig.tsbuildinfo
 **/*_test.go

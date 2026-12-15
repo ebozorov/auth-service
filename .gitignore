@@ -1,70 +1,81 @@
-# Build natijalari (make build, make release, make web-build, go test -c)
-/bin/
-/dist/
-/api/internal/web/dist/
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-*.test
+# Boshidagi "/" faqat repo ildizini bildiradi, usiz qoida hamma papkada ishlaydi.
+# web/ ning o'z fayllari (node_modules va h.k.): web/.gitignore.
 
-# Go test va profiling fayllari
-*.out
-coverage.*
-*.prof
-*.pprof
-
-# Go workspace (lokal sozlama)
-go.work
-go.work.sum
-
-# Maxfiy env fayllar va RSA kalitlar (.env.example faqat namuna, repoda qoladi)
+# --- Maxfiy fayllar ---
+# Env fayllar (.env.example faqat namuna, repoda qoladi)
 .env
 .env.*
 !.env.example
+# JWT kaliti (make keys) va boshqa joyga qo'yilgan kalit/sertifikatlar
 /certs/
+*.pem
+*.key
+# Baza nusxalari (pg_dump): ichida user ma'lumotlari bor
+*.dump
 
-# Runtime loglar
+# --- Build natijalari ---
+# make build, make start (binary, PID fayl, air)
+/bin/
+# make release
+/dist/
+# make web-build
+/web/dist/
+
+# --- Ishga tushirish: log va vaqtinchalik fayllar ---
 /logs/
 *.log
+# air (make dev) shu yerga build qiladi
+/tmp/
+*.tmp
 
-# JetBrains (GoLand, IntelliJ)
+# --- Go: test, profiling, debug ---
+# go test -c
+*.test
+# -coverprofile, -cpuprofile, -memprofile, -trace
+*.out
+*.prof
+*.pprof
+coverage.html
+# Delve (VS Code, GoLand debugger)
+__debug_bin*
+# Go workspace: har kimning lokal sozlamasi
+go.work
+go.work.sum
+
+# --- Editor va IDE ---
+# JetBrains (GoLand, WebStorm, IntelliJ)
 .idea/
 *.iml
-
-# VS Code
+# VS Code, Cursor
 .vscode/
 *.code-workspace
-
+.history/
+# Zed
+.zed/
 # Vim / Neovim
-*.swp
-*.swo
-*~
+.*.sw?
 Session.vim
-
 # Emacs
 \#*\#
 .\#*
-
+# Vim, Emacs va boshqalar: zaxira nusxa
+*~
 # Sublime Text
 *.sublime-project
 *.sublime-workspace
 
-# Zed / Fleet
-.zed/
-.fleet/
+# --- Claude Code: shaxsiy sozlamalar ---
+# .claude/settings.json va .claude/skills/ umumiy, repoda qoladi
+/.claude/settings.local.json
+/.claude/worktrees/
+/CLAUDE.local.md
 
-# Claude Code: shaxsiy sozlamalar (settings.json umumiy qoladi)
-.claude/settings.local.json
-
-# OS tizim fayllari (macOS, Windows, Linux)
+# --- Operatsion tizim ---
+# macOS
 .DS_Store
 ._*
+# Windows
 Thumbs.db
 Desktop.ini
+# Linux (KDE)
 .directory
-
-# Vaqtinchalik fayllar (air hot-reload va boshqalar)
-tmp/
-*.tmp

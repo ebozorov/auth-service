@@ -63,7 +63,7 @@ APP_PORT=8080 make start
 
 | | Qayerda | O'zgarsa |
 |---|---|---|
-| **Statik** | `app`, `log`, `database`, `jwt`, `openapi`, `sign_in`, `admin`, `smtp` bo'limlari, env ustun | restart kerak (`make reload`) |
+| **Statik** | `app`, `log`, `database`, `jwt`, `openapi`, `web`, `sign_in`, `admin`, `smtp` bo'limlari, env ustun | restart kerak (`make reload`) |
 | **Dinamik** | `dynamic` bo'limi (limitlar, token muddatlari), env'dan olinmaydi | server o'zi qayta o'qiydi. Xato bo'lsa, eski qiymatlar qoladi va xato log'ga yoziladi |
 
 Prod da maxfiy va serverga xos qiymatlar container environment orqali beriladi, ro'yxati: [.env.example](.env.example). `SMTP_HOST` va `SMTP_PORT` u yerda majburiy. Server env faylni o'zi o'qimaydi. `config.yaml` Kubernetes ConfigMap'dan ulansa, unda hamma bo'lim bo'lishi kerak.
@@ -83,6 +83,6 @@ Prod da maxfiy va serverga xos qiymatlar container environment orqali beriladi, 
 | `make keys` | `JWT_PRIVATE_KEY_PATH` ga RSA private key yaratish (mavjud bo'lsa tegmaydi) |
 | `make web-install` | web UI paketlarini o'rnatish (`npm ci`) |
 | `make web-dev` | Vite dev server (http://localhost:5173), API so'rovlari Go serverga proxy qilinadi |
-| `make web-build` | web UI'ni `api/internal/web/dist` ga build qilish |
+| `make web-build` | web UI'ni `web/dist` ga build qilish |
 | `make web-types` | `docs/api/openapi.json` dan `web/src/api/schema.d.ts` ni qayta yaratish |
 | `make test` | barcha testlar cache'siz: unit + integration (testcontainers, Docker kerak). |

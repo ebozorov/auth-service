@@ -29,6 +29,9 @@ jwt:
 openapi:
   file: ${OPENAPI_FILE:-docs/api/openapi.json}   # /api/v1/openapi.json shu fayldan beriladi
 
+web:
+  dir: ${WEB_DIR:-web/dist}                  # make web-build natijasi; topilmasa dev da faqat API ishlaydi, test/prod da server ishga tushmaydi
+
 sign_in:
   redirect_url: ${SIGN_IN_REDIRECT_URL:-/}   # brauzerda link ochilgandan keyingi manzil
 

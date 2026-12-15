@@ -22,7 +22,7 @@ func getPage(t *testing.T, path string) (*http.Response, string) {
 	return resp, string(b)
 }
 
-// The embedded web build is served by the binary: app paths get index.html,
+// The web build is served from disk (WebDir): app paths get index.html,
 // and the assets it links to load.
 func TestWebUI(t *testing.T) {
 	resp, index := getPage(t, "/users")
